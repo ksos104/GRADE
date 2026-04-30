@@ -1,0 +1,91 @@
+# model setting
+model_name: GRADE
+backbone_name: clip_rn50
+
+# gaussianization residual + sort 설정
+gauss_residual:
+  patch_size: 224         # OT patch 크기 (224 // 32 = 7 patches per side)
+  branch2_patch_size: 56  # branch2_patch_size: 16  # Branch 2 OT patch 크기 (32 → 16으로 변경)
+  diff_feat_dim: 64      # Branch 2 output dim (Proj: 64 → 1024)
+  branch2_mode: 2d       # '1d' | '2d'
+  freeze_clip: false     # true: CLIP weight freeze (linear probe)
+                         # false: 전체 fine-tuning (default)
+
+# ※ CLIP RN50 backbone output dim: 1024 (torchvision ResNet50: 2048)
+#    proj / fc 크기 자동 적용됨 (BACKBONE_DIM = 1024)
+
+# dataset
+dataset_func: base
+all_dataset: [gen_ADM, gen_BigGAN, gen_glide, gen_Midjourney, gen_stable_diffusion_v_1_4, gen_stable_diffusion_v_1_5, gen_VQDM, gen_wukong]
+train_dataset: [gen_stable_diffusion_v_1_4]
+test_dataset: [gen_ADM, gen_BigGAN, gen_glide, gen_Midjourney, gen_stable_diffusion_v_1_4, gen_stable_diffusion_v_1_5, gen_VQDM, gen_wukong]
+
+train_batchSize: 128
+test_batchSize: 128
+workers: 4
+resolution: 224
+
+# data augmentation
+use_data_augmentation: true
+data_aug:
+  flip_prob: 0.5
+  rotate_prob: 0.5
+  rotate_limit: [-10, 10]
+  blur_prob: 0.0         # OFF: OT residual 분포 변형 방지
+  blur_limit: [3, 7]
+  brightness_prob: 0.0   # OFF: pixel 값 분포 변형 방지
+  brightness_limit: [-0.1, 0.1]
+  contrast_limit: [-0.1, 0.1]
+  quality_lower: 100     # OFF: JPEG 압축 방지
+  quality_upper: 100
+
+data_aug_crop: true
+crop_size: 224
+
+# normalization
+# OT 연산은 model 내부에서 raw image (0~255)를 직접 처리하므로
+# dataloader normalization은 CLIP 자체 mean/std와 무관하게 [0.5, 0.5, 0.5] 유지.
+# (CLIP 자체 mean=[0.481, 0.458, 0.408], std=[0.269, 0.261, 0.276]은 미적용)
+mean: [0.5, 0.5, 0.5]
+std:  [0.5, 0.5, 0.5]
+
+# optimizer
+# freeze_clip: false  → CLIP backbone + 나머지 전체 fine-tuning
+#   - CLIP pretrained weight이므로 lr을 기존 대비 낮게 설정
+# freeze_clip: true   → backbone frozen, aux_cnn/proj/fc만 학습
+#   - linear probe이므로 lr 높여도 무방
+optimizer:
+  type: adam
+  adam:
+    lr: 0.00002          # CLIP fine-tuning: 기존(0.00005)보다 낮게
+    beta1: 0.9
+    beta2: 0.999
+    eps: 0.00000001
+    weight_decay: 0.0005
+    amsgrad: false
+  sgd:
+    lr: 0.0002
+    momentum: 0.9
+    weight_decay: 0.0005
+
+# training
+lr_scheduler: null
+nEpochs: 80
+start_epoch: 0
+save_epoch: 1
+rec_iter: 100
+logdir: ./logs
+manualSeed: 1024
+save_ckpt: true
+save_feat: true
+
+# loss
+loss_func: cross_entropy
+losstype: null
+
+# metric
+metric_scoring: acc
+
+# cuda
+cuda: true
+cudnn: true

@@ -1,0 +1,12 @@
+mode: test
+# dry_run: false
+rgb_dir: ''
+dataset_json_folder: './preprocessing/dataset_json'
+# SWA: False
+# save_avg: True
+# log_dir: ./logs/training/
+
+# label settings
+label_dict:
+  real: 0
+  fake: 1

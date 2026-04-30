@@ -1,0 +1,7 @@
+preprocess:
+  dataset_name:
+    choices: ["genimage"]
+    default: "genimage"
+  dataset_root_path:
+    type: str
+    default: "/path/to/dataset
